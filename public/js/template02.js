@@ -4,6 +4,15 @@
 
 'use strict';
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /* ---- DOM refs: inputs ---- */
 const headName = document.getElementById('fullName');
 const details  = document.getElementById('details');
@@ -53,7 +62,7 @@ function syncSkills() {
     .split(',')
     .map(s => s.trim())
     .filter(Boolean)
-    .map(s => `<span class="g-chip">${s}</span>`)
+    .map(s => `<span class="g-chip">${escapeHtml(s)}</span>`)
     .join('');
 }
 
@@ -88,12 +97,12 @@ function buildExpItem({ title, company, start, end, desc }) {
   div.className = 'g-entry expItem';
   div.innerHTML = `
     <div class="g-entry-top">
-      <div class="g-entry-org expTitle">${title || 'Software Engineer'}</div>
-      ${date ? `<div class="g-entry-date expDuration">${date}</div>` : ''}
+      <div class="g-entry-org expTitle">${escapeHtml(title || 'Software Engineer')}</div>
+      ${date ? `<div class="g-entry-date expDuration">${escapeHtml(date)}</div>` : ''}
     </div>
-    <div class="g-entry-role expCompany">${company || ''}</div>
+    <div class="g-entry-role expCompany">${escapeHtml(company || '')}</div>
     <ul class="g-entry-desc expDesc">
-      ${lines.map(l => `<li>${l}</li>`).join('')}
+      ${lines.map(l => `<li>${escapeHtml(l)}</li>`).join('')}
     </ul>`;
   return div;
 }
@@ -135,12 +144,12 @@ function buildProjItem({ name, tech, link, desc }) {
   div.className = 'g-entry projItem';
   div.innerHTML = `
     <div class="g-entry-top">
-      <div class="g-entry-org projName">${name || 'Project'}</div>
+      <div class="g-entry-org projName">${escapeHtml(name || 'Project')}</div>
     </div>
-    ${tech ? `<div class="g-entry-role projTech">${tech}</div>` : ''}
-    ${link ? `<div class="g-entry-link projLink">${link}</div>` : ''}
+    ${tech ? `<div class="g-entry-role projTech">${escapeHtml(tech)}</div>` : ''}
+    ${link ? `<div class="g-entry-link projLink">${escapeHtml(link)}</div>` : ''}
     <ul class="g-entry-desc projDesc">
-      ${lines.map(l => `<li>${l}</li>`).join('')}
+      ${lines.map(l => `<li>${escapeHtml(l)}</li>`).join('')}
     </ul>`;
   return div;
 }
@@ -182,11 +191,11 @@ function buildEduItem({ degree, institute, start, end, desc }) {
   div.className = 'g-entry expItem';
   div.innerHTML = `
     <div class="g-entry-top">
-      <div class="g-entry-org expTitle">${institute || 'University'}</div>
-      ${date ? `<div class="g-entry-date expDuration">${date}</div>` : ''}
+      <div class="g-entry-org expTitle">${escapeHtml(institute || 'University')}</div>
+      ${date ? `<div class="g-entry-date expDuration">${escapeHtml(date)}</div>` : ''}
     </div>
-    <div class="g-entry-role expCompany">${degree || ''}</div>
-    ${lines.length ? `<ul class="g-entry-desc expDesc">${lines.map(l => `<li>${l}</li>`).join('')}</ul>` : ''}`;
+    <div class="g-entry-role expCompany">${escapeHtml(degree || '')}</div>
+    ${lines.length ? `<ul class="g-entry-desc expDesc">${lines.map(l => `<li>${escapeHtml(l)}</li>`).join('')}</ul>` : ''}`;
   return div;
 }
 

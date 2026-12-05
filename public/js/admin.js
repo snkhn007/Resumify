@@ -7,6 +7,15 @@
 let allUsers   = [];
 let currentTab = 'pending';
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /* ── Fetch all users ── */
 async function loadUsers() {
   showState('loading');
@@ -23,13 +32,11 @@ async function loadUsers() {
     allUsers = data.users || [];
     updateStats();
     renderTab(currentTab);
-
   } catch (err) {
     document.getElementById('adminErrorMsg').textContent = err.message;
     showState('error');
   }
 }
-
 
 /* ── Update stat counters ── */
 function updateStats() {
@@ -46,13 +53,12 @@ function updateStats() {
   document.getElementById('tabRejectedCount').textContent = rejected;
 }
 
-
 /* ── Render cards for current tab ── */
 function renderTab(tab) {
   currentTab = tab;
 
   let filtered;
-  if (tab === 'pending')  filtered = allUsers.filter(u => u.status === 'pending');
+  if (tab === 'pending') filtered = allUsers.filter(u => u.status === 'pending');
   else if (tab === 'rejected') filtered = allUsers.filter(u => u.status === 'rejected');
   else filtered = allUsers;
 
@@ -76,7 +82,6 @@ function renderTab(tab) {
   const grid = document.getElementById('adminGrid');
   grid.innerHTML = filtered.map(u => buildCard(u)).join('');
 
-  // Wire action buttons
   grid.querySelectorAll('.btn-approve').forEach(btn => {
     btn.addEventListener('click', () => confirmAction(btn.dataset.id, btn.dataset.name, 'approve'));
   });
@@ -87,41 +92,43 @@ function renderTab(tab) {
   showState('grid');
 }
 
-
 /* ── Build a single user card ── */
 function buildCard(user) {
-  const initial  = (user.firstName || '?')[0].toUpperCase();
-  const roleClass = `role-${user.role || 'jobseeker'}`;
-  const statusClass = `status-${user.status || 'active'}`;
-  const date = new Date(user.createdAt).toLocaleDateString('en-IN', {
+  const initial     = escapeHtml((user.firstName || '?')[0].toUpperCase());
+  const safeRole    = escapeHtml(user.role || 'jobseeker');
+  const safeStatus  = escapeHtml(user.status || 'active');
+  const roleClass   = `role-${safeRole}`;
+  const statusClass = `status-${safeStatus}`;
+  const fullName    = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+  const date        = new Date(user.createdAt).toLocaleDateString('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric'
   });
 
   const showActions = user.status === 'pending';
   const actionsHtml = showActions ? `
     <div class="user-card-actions">
-      <button class="btn-approve" data-id="${user._id}" data-name="${user.firstName} ${user.lastName}">
+      <button class="btn-approve" data-id="${escapeHtml(user._id)}" data-name="${escapeHtml(fullName)}">
         <i class="bi bi-check-lg"></i> Approve
       </button>
-      <button class="btn-reject" data-id="${user._id}" data-name="${user.firstName} ${user.lastName}">
+      <button class="btn-reject" data-id="${escapeHtml(user._id)}" data-name="${escapeHtml(fullName)}">
         <i class="bi bi-x-lg"></i> Reject
       </button>
     </div>` : '';
 
   return `
-    <div class="user-card" id="card-${user._id}">
+    <div class="user-card" id="card-${escapeHtml(user._id)}">
       <div class="user-card-top">
         <div class="user-card-avatar">${initial}</div>
         <div style="overflow:hidden">
-          <div class="user-card-name">${user.firstName} ${user.lastName}</div>
-          <div class="user-card-email">${user.email}</div>
+          <div class="user-card-name">${escapeHtml(fullName)}</div>
+          <div class="user-card-email">${escapeHtml(user.email)}</div>
         </div>
       </div>
       <div class="user-card-meta">
-        <span class="user-role-tag ${roleClass}">${capitalise(user.role || 'jobseeker')}</span>
-        <span class="user-status-tag ${statusClass}">${capitalise(user.status || 'active')}</span>
+        <span class="user-role-tag ${roleClass}">${escapeHtml(capitalise(user.role || 'jobseeker'))}</span>
+        <span class="user-status-tag ${statusClass}">${escapeHtml(capitalise(user.status || 'active'))}</span>
       </div>
-      <div class="user-card-date">Joined ${date}</div>
+      <div class="user-card-date">Joined ${escapeHtml(date)}</div>
       ${actionsHtml}
     </div>`;
 }
@@ -129,7 +136,6 @@ function buildCard(user) {
 function capitalise(str) {
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
-
 
 /* ── Confirm modal before approve / reject ── */
 let pendingAction = null;
@@ -145,13 +151,12 @@ function confirmAction(userId, userName, action) {
     ? `Approve ${userName}? They will be able to log in immediately.`
     : `Reject ${userName}? They will not be able to log in.`;
 
-  okBtn.textContent  = action === 'approve' ? 'Approve' : 'Reject';
-  okBtn.className    = action === 'approve' ? 'btn btn-primary' : 'btn btn-danger';
+  okBtn.textContent = action === 'approve' ? 'Approve' : 'Reject';
+  okBtn.className   = action === 'approve' ? 'btn btn-primary' : 'btn btn-danger';
 
   pendingAction = { userId, action };
   overlay.style.display = 'flex';
 }
-
 
 /* ── Execute approve / reject ── */
 async function executeAction() {
@@ -161,7 +166,7 @@ async function executeAction() {
   const overlay = document.getElementById('confirmOverlay');
   overlay.style.display = 'none';
 
-  const url = `/api/admin/${action}/${userId}`;
+  const url = `/api/admin/${action}/${encodeURIComponent(userId)}`;
 
   try {
     const res  = await fetch(url, { method: 'PATCH' });
@@ -169,7 +174,6 @@ async function executeAction() {
 
     if (!res.ok) throw new Error(data.message || 'Action failed');
 
-    // Update local state and re-render
     allUsers = allUsers.map(u =>
       u._id === userId
         ? { ...u, status: action === 'approve' ? 'active' : 'rejected' }
@@ -178,14 +182,16 @@ async function executeAction() {
 
     updateStats();
     renderTab(currentTab);
-
   } catch (err) {
-    alert('Error: ' + err.message);
+    const errEl = document.getElementById('adminErrorMsg');
+    if (errEl) {
+      errEl.textContent = err.message;
+      document.getElementById('adminError').style.display = 'flex';
+    }
   }
 
   pendingAction = null;
 }
-
 
 /* ── Show/hide UI states ── */
 function showState(state) {
@@ -195,11 +201,8 @@ function showState(state) {
   document.getElementById('adminEmpty')  .style.display = state === 'empty'   ? 'flex'  : 'none';
 }
 
-
 /* ── Init ── */
 document.addEventListener('DOMContentLoaded', () => {
-
-  // Tab switching
   document.querySelectorAll('.admin-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
@@ -208,7 +211,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Confirm modal buttons
   document.getElementById('confirmOkBtn')    .addEventListener('click', executeAction);
   document.getElementById('confirmCancelBtn').addEventListener('click', () => {
     document.getElementById('confirmOverlay').style.display = 'none';

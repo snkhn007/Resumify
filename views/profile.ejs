@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile — Resumify</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/all/utils.css">
+  <link rel="stylesheet" href="/css/all/header.css">
+  <link rel="stylesheet" href="/css/all/navbar.css">
+  <link rel="stylesheet" href="/css/all/footer.css">
+  <link rel="stylesheet" href="/css/all/darkmode.css">
+  <link rel="stylesheet" href="/css/auth.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="/user/" class="logo">
+        <span class="logo-mark">R</span>
+        <span>Resumify</span>
+      </a>
+      <nav class="nav-links">
+        <a href="/user/">Home</a>
+        <% if (user.role === 'jobseeker') { %>
+          <a href="/user/gallery">Templates</a>
+          <a href="/user/dashboard">Dashboard</a>
+        <% } else if (['recruiter', 'coach'].includes(user.role)) { %>
+          <a href="/user/home">Recruiter Home</a>
+          <a href="/user/recruiter">Candidates</a>
+        <% } %>
+        <a href="/user/profile" class="active">Profile</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn-theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">
+          <span class="theme-icon"><i class="bi bi-circle-half"></i></span>
+        </button>
+        <div class="user-menu">
+          <button class="user-avatar-btn" id="userMenuBtn" aria-label="User menu">
+            <span class="user-avatar"><%= user.firstName.charAt(0).toUpperCase() %></span>
+            <span class="user-name-nav"><%= user.firstName %></span>
+            <i class="bi bi-chevron-down" style="font-size:0.7rem;"></i>
+          </button>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="dropdown-header">
+              <strong><%= user.firstName %> <%= user.lastName %></strong>
+              <span><%= user.email %></span>
+            </div>
+            <hr class="dropdown-divider">
+            <% if (user.role === 'jobseeker') { %>
+              <a href="/user/dashboard" class="dropdown-item"><i class="bi bi-speedometer2"></i> Dashboard</a>
+            <% } else { %>
+              <a href="/user/recruiter" class="dropdown-item"><i class="bi bi-people"></i> Candidate Pool</a>
+            <% } %>
+            <button class="dropdown-item logout-btn" id="logoutBtn">
+              <i class="bi bi-box-arrow-right"></i> Log out
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="auth-section" style="padding: var(--space-10) var(--space-4);">
+      <div style="width:100%; max-width: 540px; display:flex; flex-direction:column; gap: var(--space-6);">
+
+        <div class="auth-card" style="max-width:none;">
+          <h1 class="auth-heading">Account Profile</h1>
+          <p class="auth-sub">Role: <strong><%= user.role %></strong> &middot; Status: <strong><%= user.status %></strong></p>
+
+          <div class="server-error" id="profileMsg" style="display:none;"></div>
+
+          <form class="auth-form" id="profileForm" novalidate>
+            <div class="name-row">
+              <div class="field">
+                <label for="firstName">First name</label>
+                <input type="text" id="firstName" name="firstName" value="<%= user.firstName %>" required>
+              </div>
+              <div class="field">
+                <label for="lastName">Last name</label>
+                <input type="text" id="lastName" name="lastName" value="<%= user.lastName %>" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="email">Email</label>
+              <input type="email" id="email" value="<%= user.email %>" disabled>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full" id="saveProfileBtn">Save Profile</button>
+          </form>
+        </div>
+
+        <div class="auth-card" style="max-width:none;">
+          <h2 class="auth-heading" style="font-size:var(--text-lg);">Change Password</h2>
+          <p class="auth-sub">Use at least 8 characters.</p>
+
+          <div class="server-error" id="passwordMsg" style="display:none;"></div>
+
+          <form class="auth-form" id="passwordForm" novalidate>
+            <div class="field">
+              <label for="currentPassword">Current password</label>
+              <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+              <label for="newPassword">New password</label>
+              <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" required>
+            </div>
+            <button type="submit" class="btn btn-light btn-full" id="savePasswordBtn">Update Password</button>
+          </form>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <p class="footer-bottom-copy">&copy; 2026 Resumify. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/profile.js" defer></script>
+  <script src="/js/navbar.js" defer></script>
+  <script src="/js/darkmode.js"></script>
+</body>
+</html>

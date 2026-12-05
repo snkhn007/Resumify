@@ -4,6 +4,15 @@
 
 'use strict';
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /* ---- DOM refs: form inputs ---- */
 const headName = document.getElementById('fullName');
 const details  = document.getElementById('details');
@@ -53,7 +62,7 @@ function syncSummary() {
 function syncSkills() {
   const val = skills.value.trim();
   targetSkills.innerHTML = val
-    ? `<p>${val}</p>`
+    ? `<p>${escapeHtml(val)}</p>`
     : `<p>Technical Skills: HTML, CSS, JavaScript, React, Node.js, Git, REST APIs</p>`;
 }
 
@@ -108,12 +117,12 @@ function buildExpItem({ title, company, start, end, desc }) {
   item.className = 'expItem';
   item.innerHTML = `
     <div class="expHeader">
-      <h3 class="expTitle">${title || 'Software Engineer'}</h3>
-      <span class="expDuration">${(start || end) ? `${start} - ${end}` : ''}</span>
+      <h3 class="expTitle">${escapeHtml(title || 'Software Engineer')}</h3>
+      <span class="expDuration">${(start || end) ? `${escapeHtml(start)} - ${escapeHtml(end)}` : ''}</span>
     </div>
-    <p class="expCompany">${company || ''}</p>
+    <p class="expCompany">${escapeHtml(company || '')}</p>
     <ul class="expDesc">
-      ${lines.map(l => `<li>${l}</li>`).join('')}
+      ${lines.map(l => `<li>${escapeHtml(l)}</li>`).join('')}
     </ul>
   `;
   return item;
@@ -176,12 +185,12 @@ function buildEduItem({ degree, institute, start, end, desc }) {
   item.className = 'expItem';
   item.innerHTML = `
     <div class="expHeader">
-      <h3 class="expTitle">${degree || 'B.Tech in Computer Science'}</h3>
-      <span class="expDuration">${(start || end) ? `${start} - ${end}` : ''}</span>
+      <h3 class="expTitle">${escapeHtml(degree || 'B.Tech in Computer Science')}</h3>
+      <span class="expDuration">${(start || end) ? `${escapeHtml(start)} - ${escapeHtml(end)}` : ''}</span>
     </div>
-    <p class="expCompany">${institute || ''}</p>
+    <p class="expCompany">${escapeHtml(institute || '')}</p>
     <ul class="expDesc">
-      ${lines.map(l => `<li>${l}</li>`).join('')}
+      ${lines.map(l => `<li>${escapeHtml(l)}</li>`).join('')}
     </ul>
   `;
   return item;
@@ -202,9 +211,7 @@ saveEduBtn.addEventListener('click', (e) => {
 });
 
 
-/* ================================================================
-   LOAD SAVED RESUME — runs on page load if ?resumeId= is in URL
-   ================================================================ */
+  //  LOAD SAVED RESUME — runs on page load if ?resumeId= is in URL
 
 async function loadResumeIfEditing() {
   const params   = new URLSearchParams(window.location.search);
@@ -309,7 +316,5 @@ function fillForm(resume) {
 }
 
 
-/* ================================================================
-   INIT
-   ================================================================ */
+
 loadResumeIfEditing();

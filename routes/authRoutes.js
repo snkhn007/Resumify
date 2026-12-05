@@ -1,194 +1,212 @@
-const express    = require('express');
+'use strict';
+
+const express = require('express');
 const authRouter = express.Router();
-const jwt        = require('jsonwebtoken');
-const { validationResult } = require('express-validator');
-const { signupValidation, loginValidation } = require('../middleware/backendValidation');
-const { requireAuth } = require('../middleware/authMiddleware');
+const jwt = require('jsonwebtoken');
+const {
+  PUBLIC_SIGNUP_ROLES,
+  handleValidationErrors,
+  signupValidation,
+  loginValidation,
+  profileUpdateValidation,
+  passwordUpdateValidation,
+} = require('../middleware/backendValidation');
+const { requireAuth, cookieClearOptions } = require('../middleware/authMiddleware');
+const { authLimiter } = require('../middleware/rateLimiter');
+const { getJwtSecret } = require('../utils/security');
 const User = require('../model/user');
 
-const JWT_SECRET = process.env.JWT_SECRET;
-
-if (!JWT_SECRET) {
-  console.error('FATAL ERROR: JWT_SECRET environment variable is not set.');
-  process.exit(1);
-}
+const JWT_SECRET = getJwtSecret();
 
 const cookieOptions = {
-  httpOnly: true,
-  secure:   process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
-  maxAge:   7 * 24 * 60 * 60 * 1000
+  ...cookieClearOptions,
+  maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
+function signAuthToken(user) {
+  return jwt.sign(
+    {
+      _id: user._id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      role: user.role,
+    },
+    JWT_SECRET,
+    { expiresIn: '7d', algorithm: 'HS256' }
+  );
+}
 
-// ==========================
+function serializeSafeUser(user) {
+  return {
+    _id: user._id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    role: user.role,
+    status: user.status,
+  };
+}
+
 // POST /api/auth/signup
-// ==========================
-authRouter.post('/signup', signupValidation, async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ errors: errors.array() });
-  }
-
-  const { firstName, lastName, email, password, role } = req.body;
-
+authRouter.post('/signup', authLimiter, signupValidation, handleValidationErrors, async (req, res, next) => {
   try {
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: 'User already exists' });
+    const { firstName, lastName, email, password, role } = req.body;
+
+    // Never allow public signup to create admin accounts or arbitrary roles
+    const rawRole = typeof role === 'string' ? role.trim().toLowerCase() : '';
+    if (rawRole === 'admin') {
+      return res.status(403).json({
+        message: 'Admin accounts cannot be created via public signup.',
+      });
+    }
+    if (rawRole && !PUBLIC_SIGNUP_ROLES.includes(rawRole)) {
+      return res.status(400).json({ message: 'Invalid role selected.' });
     }
 
-    const assignedRole   = role || 'jobseeker';
+    const assignedRole = rawRole || 'jobseeker';
     const assignedStatus = (assignedRole === 'recruiter' || assignedRole === 'coach')
       ? 'pending'
       : 'active';
 
-    // ✅ Pass plain password — model's pre-save hook hashes it automatically
+    const normalizedEmail = email.trim().toLowerCase();
+    const existingUser = await User.findOne({ email: normalizedEmail }).select('_id').lean();
+    if (existingUser) {
+      return res.status(400).json({ message: 'User already exists' });
+    }
+
     const user = await User.create({
       firstName,
       lastName,
-      email,
-      password,          // plain text — pre-save hook handles hashing
-      role:   assignedRole,
-      status: assignedStatus
+      email: normalizedEmail,
+      password, // hashed by pre-save hook
+      role: assignedRole,
+      status: assignedStatus,
     });
 
-    // Block pending users
+    // Block pending users from receiving a session token
     if (user.status === 'pending') {
       return res.status(403).json({
-        message: 'Your account is pending admin approval.'
+        message: 'Your account is pending admin approval.',
       });
     }
 
-    const token = jwt.sign(
-      {
-        _id:       user._id,
-        email:     user.email,
-        firstName: user.firstName,
-        lastName:  user.lastName,
-        role:      user.role
-      },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-
+    const token = signAuthToken(user);
     res.cookie('token', token, cookieOptions);
 
     return res.status(201).json({
       message: 'User registered successfully',
-      user: {
-        _id:       user._id,
-        firstName: user.firstName,
-        lastName:  user.lastName,
-        email:     user.email,
-        role:      user.role,
-        status:    user.status
-      }
+      user: serializeSafeUser(user),
     });
-
   } catch (err) {
-    console.error('SIGNUP ERROR:', err);
-    return res.status(500).json({ message: 'Server error', error: err.message });
+    if (err?.code === 11000) {
+      return res.status(400).json({ message: 'User already exists' });
+    }
+    return next(err);
   }
 });
 
-
-// ==========================
 // POST /api/auth/login
-// ==========================
-authRouter.post('/login', loginValidation, async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ errors: errors.array() });
-  }
-
-  const { email, password } = req.body;
-
+authRouter.post('/login', authLimiter, loginValidation, handleValidationErrors, async (req, res, next) => {
   try {
-    const user = await User.findOne({ email });
+    const normalizedEmail = req.body.email.trim().toLowerCase();
+    const { password } = req.body;
 
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) {
       return res.status(400).json({ message: 'Invalid email or password' });
     }
 
-    // Block pending users
-    if (user.status === 'pending') {
-      return res.status(403).json({
-        message: 'Your account is pending admin approval.'
-      });
-    }
-
-    // Block rejected users
-    if (user.status === 'rejected') {
-      return res.status(403).json({
-        message: 'Your account application was not approved.'
-      });
-    }
-
-    // ✅ Use model's comparePassword method — handles bcrypt.compare correctly
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       return res.status(400).json({ message: 'Invalid email or password' });
     }
 
-    const token = jwt.sign(
-      {
-        _id:       user._id,
-        email:     user.email,
-        firstName: user.firstName,
-        lastName:  user.lastName,
-        role:      user.role
-      },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    if (user.status === 'pending') {
+      return res.status(403).json({
+        message: 'Your account is pending admin approval.',
+      });
+    }
 
+    if (user.status === 'rejected') {
+      return res.status(403).json({
+        message: 'Your account application was not approved.',
+      });
+    }
+
+    const token = signAuthToken(user);
     res.cookie('token', token, cookieOptions);
 
     return res.status(200).json({
       message: 'Login successful',
-      user: {
-        _id:       user._id,
-        firstName: user.firstName,
-        lastName:  user.lastName,
-        email:     user.email,
-        role:      user.role,
-        status:    user.status
-      }
+      user: serializeSafeUser(user),
     });
-
   } catch (err) {
-    console.error('LOGIN ERROR:', err);
-    return res.status(500).json({ message: 'Server error', error: err.message });
+    return next(err);
   }
 });
 
-
-// ==========================
 // POST /api/auth/logout
-// ==========================
 authRouter.post('/logout', (req, res) => {
-  res.clearCookie('token', {
-    httpOnly: true,
-    secure:   process.env.NODE_ENV === 'production',
-    sameSite: 'strict'
-  });
+  res.clearCookie('token', cookieClearOptions);
   return res.status(200).json({ message: 'Logged out successfully' });
 });
 
-
-// ==========================
 // GET /api/auth/me
-// ==========================
-authRouter.get('/me', requireAuth, async (req, res) => {
+authRouter.get('/me', requireAuth, async (req, res, next) => {
   try {
-    const user = await User.findById(req.user._id).select('-password');
+    const user = await User.findById(req.user._id).select('-password -__v');
     if (!user) return res.status(404).json({ message: 'User not found' });
     return res.status(200).json({ user });
   } catch (err) {
-    return res.status(500).json({ message: 'Server error', error: err.message });
+    return next(err);
   }
 });
 
+// PATCH /api/auth/profile — update current user's name safely
+authRouter.patch('/profile', requireAuth, profileUpdateValidation, handleValidationErrors, async (req, res, next) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        firstName: req.body.firstName,
+        lastName: req.body.lastName,
+      },
+      { new: true, runValidators: true }
+    ).select('-password -__v');
+
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const token = signAuthToken(user);
+    res.cookie('token', token, cookieOptions);
+
+    return res.status(200).json({
+      message: 'Profile updated successfully',
+      user: serializeSafeUser(user),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/auth/password — change password with current password check
+authRouter.patch('/password', requireAuth, passwordUpdateValidation, handleValidationErrors, async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const isMatch = await user.comparePassword(req.body.currentPassword);
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Current password is incorrect' });
+    }
+
+    user.password = req.body.newPassword;
+    await user.save();
+
+    return res.status(200).json({ message: 'Password updated successfully' });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 module.exports = authRouter;

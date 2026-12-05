@@ -3,6 +3,8 @@
    Navbar/logout is handled by navbar.js — do NOT duplicate here.
    ============================================================= */
 
+'use strict';
+
 const resumeGrid     = document.getElementById('resumeGrid');
 const resumesLoading = document.getElementById('resumesLoading');
 const resumesEmpty   = document.getElementById('resumesEmpty');
@@ -19,8 +21,16 @@ const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 let pendingDeleteId   = null;
 let pendingDeleteCard = null;
 
-
 /* ----- Helpers ----- */
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function formatDate(iso) {
   const d = new Date(iso);
@@ -31,12 +41,23 @@ function formatDate(iso) {
 
 function getInitials(name) {
   if (!name) return 'R';
-  const parts = name.trim().split(' ');
+  const parts = name.trim().split(' ').filter(Boolean);
+  if (!parts.length) return 'R';
   return parts.length > 1
     ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
     : parts[0][0].toUpperCase();
 }
 
+function renderVisibilityButton(btn, visibility) {
+  const isShared = visibility === 'recruiters';
+  btn.dataset.visibility = isShared ? 'recruiters' : 'private';
+  btn.title = isShared
+    ? 'Visible to recruiters — click to make private'
+    : 'Private — click to share with recruiters';
+  btn.innerHTML = isShared
+    ? '<i class="bi bi-eye"></i> Shared'
+    : '<i class="bi bi-lock"></i> Private';
+}
 
 /* ----- Build a resume card DOM node ----- */
 
@@ -57,29 +78,37 @@ function createResumeCard(resume) {
   };
 
   const templateRoute = getTemplateRoute(resume.templateName);
+  const visibility = resume.visibility === 'recruiters' ? 'recruiters' : 'private';
 
   card.innerHTML = `
     <div class="resume-card-preview">
-      <div class="resume-card-initials">${getInitials(resume.fullName)}</div>
-      <span class="resume-card-template">${resume.templateName || 'Classic'}</span>
+      <div class="resume-card-initials">${escapeHtml(getInitials(resume.fullName))}</div>
+      <span class="resume-card-template">${escapeHtml(resume.templateName || 'Classic')}</span>
     </div>
     <div class="resume-card-body">
-      <h3 class="resume-card-title">${resume.title || 'Untitled Resume'}</h3>
-      <p class="resume-card-name">${resume.fullName || '—'}</p>
-      <p class="resume-card-date">Updated ${formatDate(resume.updatedAt)}</p>
+      <h3 class="resume-card-title">${escapeHtml(resume.title || 'Untitled Resume')}</h3>
+      <p class="resume-card-name">${escapeHtml(resume.fullName || '—')}</p>
+      <p class="resume-card-date">Updated ${escapeHtml(formatDate(resume.updatedAt))}</p>
     </div>
     <div class="resume-card-actions">
       <a
-        href="${templateRoute}?resumeId=${resume._id}"
+        href="${templateRoute}?resumeId=${encodeURIComponent(resume._id)}"
         class="btn btn-light resume-card-btn"
         title="Edit this resume"
       >
         <i class="bi bi-pencil"></i> Edit
       </a>
       <button
+        type="button"
+        class="btn btn-light resume-card-btn visibility-btn"
+        data-id="${escapeHtml(resume._id)}"
+        data-visibility="${visibility}"
+      ></button>
+      <button
+        type="button"
         class="btn btn-danger resume-card-btn delete-btn"
-        data-id="${resume._id}"
-        data-title="${resume.title || 'Untitled Resume'}"
+        data-id="${escapeHtml(resume._id)}"
+        data-title="${escapeHtml(resume.title || 'Untitled Resume')}"
         title="Delete this resume"
       >
         <i class="bi bi-trash"></i>
@@ -87,9 +116,11 @@ function createResumeCard(resume) {
     </div>
   `;
 
+  const visBtn = card.querySelector('.visibility-btn');
+  renderVisibilityButton(visBtn, visibility);
+
   return card;
 }
-
 
 /* ----- Load all resumes ----- */
 
@@ -104,7 +135,6 @@ async function loadResumes() {
     const data = await res.json();
 
     if (!res.ok) {
-      // Token expired or missing — send to login
       if (res.status === 401) {
         window.location.href = '/user/login';
         return;
@@ -115,7 +145,6 @@ async function loadResumes() {
     resumesLoading.style.display = 'none';
     const { resumes } = data;
 
-    // Update count badge
     resumeCount.textContent =
       `${resumes.length} resume${resumes.length !== 1 ? 's' : ''}`;
 
@@ -124,10 +153,34 @@ async function loadResumes() {
       return;
     }
 
-    // Render cards
     resumeGrid.innerHTML = '';
     resumes.forEach(r => resumeGrid.appendChild(createResumeCard(r)));
     resumeGrid.style.display = 'grid';
+
+    // Wire visibility toggle buttons
+    resumeGrid.querySelectorAll('.visibility-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        const current = btn.dataset.visibility;
+        const next = current === 'recruiters' ? 'private' : 'recruiters';
+        btn.disabled = true;
+        try {
+          const resp = await fetch(`/api/resumes/${encodeURIComponent(id)}/visibility`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ visibility: next }),
+          });
+          if (resp.ok) {
+            renderVisibilityButton(btn, next);
+          }
+        } catch (_) {
+          // Keep previous state on network error
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
 
     // Wire delete buttons
     resumeGrid.querySelectorAll('.delete-btn').forEach(btn => {
@@ -139,7 +192,6 @@ async function loadResumes() {
         deleteOverlay.style.display  = 'flex';
       });
     });
-
   } catch (err) {
     resumesLoading.style.display  = 'none';
     resumesErrorMsg.textContent   = err.message;
@@ -147,17 +199,16 @@ async function loadResumes() {
   }
 }
 
-
 /* ----- Delete: confirm ----- */
 
 confirmDeleteBtn.addEventListener('click', async () => {
   if (!pendingDeleteId) return;
 
-  confirmDeleteBtn.disabled     = true;
-  confirmDeleteBtn.innerHTML    = '<i class="bi bi-arrow-repeat spin"></i> Deleting...';
+  confirmDeleteBtn.disabled  = true;
+  confirmDeleteBtn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Deleting...';
 
   try {
-    const res = await fetch(`/api/resumes/${pendingDeleteId}`, {
+    const res = await fetch(`/api/resumes/${encodeURIComponent(pendingDeleteId)}`, {
       method: 'DELETE'
     });
 
@@ -180,7 +231,6 @@ confirmDeleteBtn.addEventListener('click', async () => {
   confirmDeleteBtn.innerHTML = 'Delete';
 });
 
-
 /* ----- Delete: cancel / close ----- */
 
 function closeDeleteModal() {
@@ -200,7 +250,6 @@ document.addEventListener('keydown', (e) => {
     closeDeleteModal();
   }
 });
-
 
 /* ----- Init ----- */
 loadResumes();

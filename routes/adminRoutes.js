@@ -1,74 +1,74 @@
-const express     = require('express');
+'use strict';
+
+const express = require('express');
 const adminRouter = express.Router();
-const { requireAuth } = require('../middleware/authMiddleware');
+const { requireAuth, requireRoles } = require('../middleware/authMiddleware');
+const { validateObjectIdParam } = require('../middleware/backendValidation');
 const User = require('../model/user');
 
-/* ── Admin-only middleware ── */
-const requireAdmin = (req, res, next) => {
-  if (req.user?.role !== 'admin') {
-    return res.status(403).json({ message: 'Admin access required' });
-  }
-  next();
-};
+// Every admin route requires active authenticated admin
+adminRouter.use(requireAuth, requireRoles('admin'));
 
-// Apply both middlewares to all admin routes
-adminRouter.use(requireAuth, requireAdmin);
-
-
-/* ── GET /api/admin/users — all users ── */
-adminRouter.get('/users', async (req, res) => {
+// GET /api/admin/users — list non-admin users safely
+adminRouter.get('/users', async (req, res, next) => {
   try {
-    const users = await User.find({})
-      .select('-password')
+    const users = await User.find({ role: { $ne: 'admin' } })
+      .select('-password -__v')
       .sort({ createdAt: -1 });
     return res.json({ users });
   } catch (err) {
-    return res.status(500).json({ message: 'Server error', error: err.message });
+    return next(err);
   }
 });
 
-
-/* ── GET /api/admin/pending — pending users only ── */
-adminRouter.get('/pending', async (req, res) => {
+// GET /api/admin/pending — pending users only
+adminRouter.get('/pending', async (req, res, next) => {
   try {
-    const users = await User.find({ status: 'pending' }).select('-password');
+    const users = await User.find({ status: 'pending', role: { $ne: 'admin' } })
+      .select('-password -__v')
+      .sort({ createdAt: -1 });
     return res.json({ users });
   } catch (err) {
-    return res.status(500).json({ message: 'Server error', error: err.message });
+    return next(err);
   }
 });
 
-
-/* ── PATCH /api/admin/approve/:id ── */
-adminRouter.patch('/approve/:id', async (req, res) => {
+// PATCH /api/admin/approve/:id
+adminRouter.patch('/approve/:id', validateObjectIdParam('id'), async (req, res, next) => {
   try {
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { status: 'active' },
-      { new: true }
-    ).select('-password');
-    if (!user) return res.status(404).json({ message: 'User not found' });
-    return res.json({ message: 'User approved', user });
+    const target = await User.findById(req.params.id).select('-password -__v');
+    if (!target) return res.status(404).json({ message: 'User not found' });
+    if (target.role === 'admin') {
+      return res.status(403).json({ message: 'Cannot modify admin accounts via this endpoint' });
+    }
+
+    target.status = 'active';
+    await target.save();
+    return res.json({ message: 'User approved', user: target });
   } catch (err) {
-    return res.status(500).json({ message: 'Server error', error: err.message });
+    return next(err);
   }
 });
 
-
-/* ── PATCH /api/admin/reject/:id ── */
-adminRouter.patch('/reject/:id', async (req, res) => {
+// PATCH /api/admin/reject/:id
+adminRouter.patch('/reject/:id', validateObjectIdParam('id'), async (req, res, next) => {
   try {
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { status: 'rejected' },
-      { new: true }
-    ).select('-password');
-    if (!user) return res.status(404).json({ message: 'User not found' });
-    return res.json({ message: 'User rejected', user });
+    if (String(req.params.id) === String(req.user._id)) {
+      return res.status(400).json({ message: 'Cannot reject your own account' });
+    }
+
+    const target = await User.findById(req.params.id).select('-password -__v');
+    if (!target) return res.status(404).json({ message: 'User not found' });
+    if (target.role === 'admin') {
+      return res.status(403).json({ message: 'Cannot modify admin accounts via this endpoint' });
+    }
+
+    target.status = 'rejected';
+    await target.save();
+    return res.json({ message: 'User rejected', user: target });
   } catch (err) {
-    return res.status(500).json({ message: 'Server error', error: err.message });
+    return next(err);
   }
 });
-
 
 module.exports = adminRouter;
