@@ -1,0 +1,59 @@
+<%
+  const _path = typeof currentPath !== 'undefined' ? currentPath : '';
+  const _user = typeof user !== 'undefined' ? user : null;
+  const _dashHref = _user
+    ? (_user.role === 'admin' ? '/user/admin' : (['recruiter', 'coach'].includes(_user.role) ? '/user/home' : '/user/dashboard'))
+    : '/user/login';
+%>
+<header class="site-header">
+  <div class="container navbar">
+    <a href="/user/" class="logo">
+      <span class="logo-mark">R</span>
+      <span>Resumify</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/user/" class="<%= _path === '/' ? 'active' : '' %>">Home</a>
+      <a href="/user/gallery" class="<%= _path === '/gallery' ? 'active' : '' %>">Templates</a>
+      <% if (_path === '/') { %>
+        <a href="#features">Features</a>
+      <% } %>
+      <% if (!_user) { %>
+        <a href="/user/login" class="<%= _path === '/login' ? 'active' : '' %>">Login</a>
+      <% } else { %>
+        <a href="<%= _dashHref %>">Workspace</a>
+      <% } %>
+    </nav>
+    <div class="nav-actions">
+      <button class="btn-theme-toggle" id="theme-toggle" data-theme-toggle aria-label="Toggle dark mode">
+        <span class="theme-icon"><i class="bi bi-sun-fill"></i></span>
+      </button>
+      <% if (_user) { %>
+        <div class="user-menu">
+          <button class="user-avatar-btn" id="userMenuBtn" aria-label="User menu">
+            <span class="user-avatar"><%= (_user.firstName || 'U').charAt(0).toUpperCase() %></span>
+            <span class="user-name-nav"><%= _user.firstName %></span>
+            <i class="bi bi-chevron-down" style="font-size:0.7rem;"></i>
+          </button>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="dropdown-header">
+              <strong><%= _user.firstName %> <%= _user.lastName %></strong>
+              <span><%= _user.email %></span>
+            </div>
+            <hr class="dropdown-divider">
+            <a href="<%= _dashHref %>" class="dropdown-item"><i class="bi bi-grid-1x2"></i> Workspace</a>
+            <% if (_user.role !== 'admin') { %>
+              <a href="/user/profile" class="dropdown-item"><i class="bi bi-person"></i> Profile</a>
+            <% } %>
+            <button class="dropdown-item logout-btn" id="logoutBtn">
+              <i class="bi bi-box-arrow-right"></i> Log out
+            </button>
+          </div>
+        </div>
+      <% } else if (_path === '/signup') { %>
+        <a href="/user/login" class="btn btn-primary">Log In</a>
+      <% } else { %>
+        <a href="/user/signup" class="btn btn-primary">Get Started Free</a>
+      <% } %>
+    </div>
+  </div>
+</header>

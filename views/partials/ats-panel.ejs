@@ -1,0 +1,88 @@
+<!-- Shared ATS Score Checker Panel -->
+<div class="ats-panel">
+  <div class="ats-header">
+    <div class="ats-title">
+      <i class="bi bi-patch-check-fill"></i>
+      ATS Score Checker
+    </div>
+    <div class="ats-role-input-wrap">
+      <input
+        type="text"
+        id="atsRoleInput"
+        class="ats-role-input"
+        placeholder="Target role e.g. Software Engineer"
+      >
+    </div>
+    <button type="button" class="ats-check-btn" id="atsCheckBtn">
+      <i class="bi bi-lightning-charge-fill"></i> Check Score
+    </button>
+  </div>
+
+  <!-- Error banner -->
+  <div class="ats-error" id="atsError" style="display:none;">
+    <i class="bi bi-exclamation-circle-fill"></i>
+    <span id="atsErrorMsg"></span>
+  </div>
+
+  <!-- Empty state -->
+  <div class="ats-empty" id="atsEmpty">
+    <span class="ats-empty-icon">🎯</span>
+    <p>Fill in your resume details and click <strong>Check Score</strong> to analyse your ATS compatibility.</p>
+  </div>
+
+  <!-- Results -->
+  <div id="atsResults" style="display:none;">
+    <div class="ats-gauge-wrap">
+      <div class="ats-score-num" id="atsScoreNum">—</div>
+      <div class="ats-score-label">ATS Compatibility Score</div>
+      <span class="ats-verdict" id="atsVerdict"></span>
+      <p class="ats-summary" id="atsSummary"></p>
+    </div>
+
+    <div class="ats-breakdown">
+      <div class="ats-breakdown-row">
+        <div class="ats-breakdown-label">Keyword Match</div>
+        <div class="ats-bar-wrap"><div class="ats-bar" id="atsBarKw" style="width:0%"></div></div>
+        <div class="ats-breakdown-val" id="atsBarKwVal">—</div>
+      </div>
+      <div class="ats-breakdown-row">
+        <div class="ats-breakdown-label">Skills Relevance</div>
+        <div class="ats-bar-wrap"><div class="ats-bar" id="atsBarSk" style="width:0%"></div></div>
+        <div class="ats-breakdown-val" id="atsBarSkVal">—</div>
+      </div>
+      <div class="ats-breakdown-row">
+        <div class="ats-breakdown-label">Experience Quality</div>
+        <div class="ats-bar-wrap"><div class="ats-bar" id="atsBarEx" style="width:0%"></div></div>
+        <div class="ats-breakdown-val" id="atsBarExVal">—</div>
+      </div>
+      <div class="ats-breakdown-row">
+        <div class="ats-breakdown-label">Achievements Impact</div>
+        <div class="ats-bar-wrap"><div class="ats-bar" id="atsBarAch" style="width:0%"></div></div>
+        <div class="ats-breakdown-val" id="atsBarAchVal">—</div>
+      </div>
+      <div class="ats-breakdown-row">
+        <div class="ats-breakdown-label">Formatting</div>
+        <div class="ats-bar-wrap"><div class="ats-bar" id="atsBarFmt" style="width:0%"></div></div>
+        <div class="ats-breakdown-val" id="atsBarFmtVal">—</div>
+      </div>
+      <div class="ats-breakdown-row">
+        <div class="ats-breakdown-label">Completeness</div>
+        <div class="ats-bar-wrap"><div class="ats-bar" id="atsBarCmp" style="width:0%"></div></div>
+        <div class="ats-breakdown-val" id="atsBarCmpVal">—</div>
+      </div>
+      <div class="ats-breakdown-row">
+        <div class="ats-breakdown-label">Clarity</div>
+        <div class="ats-bar-wrap"><div class="ats-bar" id="atsBarClr" style="width:0%"></div></div>
+        <div class="ats-breakdown-val" id="atsBarClrVal">—</div>
+      </div>
+    </div>
+
+    <hr class="ats-divider">
+
+    <div class="ats-section-title">Missing Keywords</div>
+    <div class="ats-keywords" id="atsKeywords"></div>
+
+    <div class="ats-section-title">Improvements</div>
+    <div class="ats-improvements" id="atsImprovements"></div>
+  </div>
+</div>

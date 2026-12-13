@@ -48,6 +48,10 @@
   border-bottom: 1px solid var(--border-soft);
 }
 
+.app-body .tg-filter-bar {
+  top: var(--topbar-height);
+}
+
 .tg-filters {
   display: flex;
   gap: var(--space-2);

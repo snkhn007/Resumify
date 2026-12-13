@@ -5,6 +5,10 @@ const pageRouter = express.Router();
 const { requireAuthPage, softAuth } = require('../middleware/authMiddleware');
 
 pageRouter.use(softAuth);
+pageRouter.use((req, res, next) => {
+  res.locals.currentPath = req.path;
+  next();
+});
 
 /* ── Block admin from job seeker pages ── */
 const blockAdmin = (req, res, next) => {

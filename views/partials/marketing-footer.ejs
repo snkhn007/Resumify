@@ -1,0 +1,52 @@
+<%
+  const _user = typeof user !== 'undefined' ? user : null;
+  const _dashHref = _user
+    ? (_user.role === 'admin' ? '/user/admin' : (['recruiter', 'coach'].includes(_user.role) ? '/user/home' : '/user/dashboard'))
+    : '/user/login';
+%>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a href="/user/" class="footer-logo">
+          <span class="logo-mark">R</span>
+          <span>Resumify</span>
+        </a>
+        <p class="footer-tagline">Build a polished, ATS-ready resume in minutes. Intelligent scoring, clean templates, and direct recruiter discovery.</p>
+        <p class="footer-copy">&copy; <%= new Date().getFullYear() %> Resumify. All rights reserved.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <nav class="footer-links">
+          <a href="/user/">Home</a>
+          <a href="/user/gallery">Templates</a>
+          <a href="/user/templates">Builder</a>
+          <% if (_user) { %>
+            <a href="<%= _dashHref %>">Workspace</a>
+          <% } %>
+        </nav>
+      </div>
+      <div class="footer-col">
+        <h4>Account</h4>
+        <nav class="footer-links">
+          <% if (_user) { %>
+            <a href="<%= _dashHref %>">Dashboard</a>
+            <% if (_user.role !== 'admin') { %>
+              <a href="/user/profile">Profile</a>
+            <% } %>
+          <% } else { %>
+            <a href="/user/login">Log In</a>
+            <a href="/user/signup">Create Account</a>
+          <% } %>
+        </nav>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-bottom-links">
+        <a href="/user/">Home</a>
+        <a href="/user/gallery">Templates</a>
+      </div>
+      <p class="footer-bottom-copy">Built with care for modern job seekers and hiring teams.</p>
+    </div>
+  </div>
+</footer>

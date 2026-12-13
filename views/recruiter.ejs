@@ -1,78 +1,39 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Recruiter Portal — ResumeHub</title>
-
-  <%# ── Fonts ── %>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-  <%# ── Shared stylesheets (load order matters) ── %>
-  <link rel="stylesheet" href="/css/all/utils.css">
-  <link rel="stylesheet" href="/css/all/header.css">
-  <link rel="stylesheet" href="/css/all/navbar.css">
-  <link rel="stylesheet" href="/css/all/footer.css">
-  <link rel="stylesheet" href="/css/all/darkmode.css">
-  <link rel="stylesheet" href="/css/transitions.css">
-
-  <%# ── Page-specific stylesheet ── %>
-  <link rel="stylesheet" href="/css/recruiter.css">
+  <%- include('partials/head', {
+    pageTitle: 'Candidate Pool — Resumify',
+    extraStyles: ['/css/all/app-shell.css', '/css/transitions.css', '/css/recruiter.css']
+  }) %>
 </head>
-
-<body>
-  <header class="site-header">
-    <div class="container">
-      <nav class="navbar">
-
-        <!-- Logo -->
-        <a href="/" class="logo">
-          <div class="logo-mark">R</div>
-          ResumeHub
-        </a>
-
-        <!-- Nav links (Browse / Shortlist tabs) -->
-        <div class="nav-links">
-          <button class="nav-tab active" id="tab-browse" onclick="switchView('browse')">
-            <i class="bi bi-grid-3x3-gap"></i> Browse
-          </button>
-          <button class="nav-tab" id="tab-shortlist" onclick="switchView('shortlist')">
-            <i class="bi bi-bookmark-star"></i> Shortlist
-            <span class="nav-badge" id="shortlist-count">0</span>
-          </button>
-        </div>
-
-        <!-- Right-side actions -->
-        <div class="nav-actions">
-          <div class="recruiter-chip">
-            <i class="bi bi-briefcase-fill"></i>
-            <span>Recruiter</span>
-          </div>
-
-          <button class="btn-theme-toggle" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
-            <i class="bi bi-sun-fill"></i>
-          </button>
-
-          <a href="#" class="btn btn-light" onclick="logout(); return false;">
-            <i class="bi bi-box-arrow-right"></i> Logout
-          </a>
-        </div>
-
-      </nav>
-    </div>
-  </header>
+<body class="app-body">
+  <%- include('partials/app-shell-start', {
+    pageHeading: 'Candidate Pool',
+    ctaHref: '/user/home',
+    ctaLabel: 'Overview',
+    ctaIcon: 'bi-house-door'
+  }) %>
 
   <main>
     <div class="container">
 
+      <!-- View Tabs inside Workspace -->
+      <div class="nav-links" style="display:flex; gap:var(--space-2); margin-bottom:var(--space-4);">
+        <button class="nav-tab active" id="tab-browse" onclick="switchView('browse')">
+          <i class="bi bi-grid-3x3-gap"></i> Browse
+        </button>
+        <button class="nav-tab" id="tab-shortlist" onclick="switchView('shortlist')">
+          <i class="bi bi-bookmark-star"></i> Shortlist
+          <span class="nav-badge" id="shortlist-count">0</span>
+        </button>
+      </div>
+
       <!-- ==================== BROWSE VIEW ==================== -->
       <div class="view active" id="view-browse">
 
-        <div class="page-header">
+        <div class="page-header" style="padding-top:var(--space-2);">
           <h1>Candidate Pool</h1>
-          <p>Discover and shortlist top talent from submitted resumes.</p>
+          <p>Discover and shortlist top talent from candidate-shared resumes.</p>
         </div>
 
         <!-- Filters bar -->
@@ -143,56 +104,10 @@
         <div id="shortlist-container"></div>
       </div>
 
-    </div><!-- /.container -->
+    </div>
   </main>
 
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-inner">
-
-        <!-- Brand column -->
-        <div class="footer-brand">
-          <a href="/" class="footer-logo">
-            <div class="logo-mark">R</div>
-            ResumeHub
-          </a>
-          <p class="footer-tagline">Build beautiful resumes in minutes. Stand out and get hired.</p>
-          <p class="footer-copy">&copy; <%= new Date().getFullYear() %> ResumeHub. All rights reserved.</p>
-        </div>
-
-        <!-- Product links -->
-        <div class="footer-col">
-          <h4>Product</h4>
-          <div class="footer-links">
-            <a href="/user/">Home</a>
-            <a href="/user/gallery">Templates</a>
-            <a href="/user/home">Recruiter Home</a>
-          </div>
-        </div>
-
-        <!-- Account links -->
-        <div class="footer-col">
-          <h4>Account</h4>
-          <div class="footer-links">
-            <a href="/user/profile">Profile</a>
-            <a href="#" onclick="logout(); return false;">Logout</a>
-          </div>
-        </div>
-
-      </div><!-- /.footer-inner -->
-
-      <div class="footer-bottom">
-        <div class="footer-bottom-links">
-          <a href="#">Privacy Policy</a>
-          <a href="#">Terms of Service</a>
-        </div>
-        <span class="footer-bottom-copy">Made with ♥ for job seekers everywhere</span>
-      </div>
-    </div>
-  </footer>
-
-  <!-- resume detail model  -->
+  <!-- Resume detail modal -->
   <div class="modal-overlay" id="resumeModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-header">
@@ -217,19 +132,14 @@
   <script>
   'use strict';
 
-  /* ── State ── */
   let currentPage    = 1;
   let totalPages     = 1;
   let shortlistIds   = new Set();
   let currentModalId = null;
 
-  /* ── Init ── */
   document.addEventListener('DOMContentLoaded', async () => {
-    applyTheme();
-    document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
     await loadShortlistIds();
 
-    // If coming from recruiterHome 'My Shortlist' button, open shortlist tab
     const openTab = sessionStorage.getItem('recruiter-open-tab');
     if (openTab === 'shortlist') {
       sessionStorage.removeItem('recruiter-open-tab');
@@ -242,7 +152,6 @@
       if (e.key === 'Enter') fetchResumes(1);
     });
 
-    // Scroll-reveal (reuses transitions.css classes)
     const observer = new IntersectionObserver(entries => {
       entries.forEach(el => {
         if (el.isIntersecting) { el.target.classList.add('is-visible'); observer.unobserve(el.target); }
@@ -252,32 +161,6 @@
             .forEach(el => observer.observe(el));
   });
 
-  // theme 
-  function applyTheme() {
-    const saved = localStorage.getItem('resumify-theme');
-    if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-    updateThemeIcon();
-  }
-  function toggleTheme() {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    if (isDark) {
-      document.documentElement.removeAttribute('data-theme');
-      localStorage.setItem('resumify-theme', 'light');
-    } else {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      localStorage.setItem('resumify-theme', 'dark');
-    }
-    updateThemeIcon();
-  }
-  function updateThemeIcon() {
-    const icon = document.querySelector('#theme-toggle i');
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    icon.className = dark ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
-  }
-
-  /* ──────────────────────────────────────────
-     VIEW SWITCH
-  ─────────────────────────────────────────── */
   function switchView(name) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
@@ -286,9 +169,6 @@
     if (name === 'shortlist') loadShortlistView();
   }
 
-  /* ──────────────────────────────────────────
-     FETCH & RENDER RESUMES
-  ─────────────────────────────────────────── */
   async function fetchResumes(page = 1) {
     currentPage = page;
     const container = document.getElementById('cards-container');
@@ -408,9 +288,6 @@
     container.appendChild(grid);
   }
 
-  /* ──────────────────────────────────────────
-     PAGINATION
-  ─────────────────────────────────────────── */
   function renderPagination() {
     const wrap = document.getElementById('pagination');
     wrap.innerHTML = '';
@@ -441,9 +318,6 @@
     wrap.appendChild(makeBtn('›', currentPage + 1, false, currentPage === totalPages));
   }
 
-  /* ──────────────────────────────────────────
-     FILTERS
-  ─────────────────────────────────────────── */
   function clearFilters() {
     document.getElementById('searchInput').value  = '';
     document.getElementById('skillFilter').value  = '';
@@ -451,9 +325,6 @@
     fetchResumes(1);
   }
 
-  /* ──────────────────────────────────────────
-     SHORTLIST
-  ─────────────────────────────────────────── */
   async function loadShortlistIds() {
     try {
       const res  = await fetch('/api/recruiter/shortlist');
@@ -472,7 +343,7 @@
   async function toggleShortlist(id, btn) {
     const wasSaved = shortlistIds.has(id);
     try {
-      const res = await fetch('/api/recruiter/shortlist/' + id, { method: 'PATCH' });
+      const res = await fetch('/api/recruiter/shortlist/' + encodeURIComponent(id), { method: 'PATCH' });
       if (!res.ok) throw new Error();
 
       if (wasSaved) {
@@ -583,9 +454,6 @@
     }
   }
 
-  /* ──────────────────────────────────────────
-     MODAL
-  ─────────────────────────────────────────── */
   async function openModal(id) {
     currentModalId = id;
     const overlay = document.getElementById('resumeModal');
@@ -594,7 +462,7 @@
     overlay.classList.add('open');
 
     try {
-      const res  = await fetch('/api/recruiter/resumes/' + id);
+      const res  = await fetch('/api/recruiter/resumes/' + encodeURIComponent(id));
       const data = await res.json();
       const r    = data.resume || data;
 
@@ -679,7 +547,8 @@
   async function modalToggleShortlist(id, btn) {
     const wasSaved = shortlistIds.has(id);
     try {
-      await fetch('/api/recruiter/shortlist/' + id, { method: 'PATCH' });
+      const res = await fetch('/api/recruiter/shortlist/' + encodeURIComponent(id), { method: 'PATCH' });
+      if (!res.ok) throw new Error();
       if (wasSaved) {
         shortlistIds.delete(id);
         btn.innerHTML = '<i class="bi bi-bookmark-plus"></i> Shortlist';
@@ -707,9 +576,6 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
-  /* ──────────────────────────────────────────
-     TOAST
-  ─────────────────────────────────────────── */
   function showToast(msg, type = 'default') {
     const wrap = document.getElementById('toastWrap');
     const t    = document.createElement('div');
@@ -719,9 +585,6 @@
     setTimeout(() => t.remove(), 3000);
   }
 
-  /* ──────────────────────────────────────────
-     HELPERS
-  ─────────────────────────────────────────── */
   function escapeHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -745,20 +608,14 @@
 
   function getInitials(name) {
     if (!name) return 'U';
-    const parts = name.trim().split(' ');
+    const parts = name.trim().split(' ').filter(Boolean);
+    if (!parts.length) return 'U';
     return parts.length > 1
       ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
       : parts[0][0].toUpperCase();
   }
-
-  /* ──────────────────────────────────────────
-     LOGOUT
-  ─────────────────────────────────────────── */
-  async function logout() {
-    try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
-    window.location.href = '/user/login';
-  }
   </script>
 
+  <%- include('partials/app-shell-end') %>
 </body>
 </html>

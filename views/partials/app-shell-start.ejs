@@ -1,0 +1,131 @@
+<%
+  const _path = typeof currentPath !== 'undefined' ? currentPath : '';
+  const _user = typeof user !== 'undefined' ? user : null;
+  const _role = _user?.role || 'jobseeker';
+  const _isBuilder = ['/templates', '/template02', '/template03'].includes(_path);
+  const _roleLabel = _role === 'admin' ? 'Admin' : _role === 'recruiter' ? 'Recruiter' : _role === 'coach' ? 'Coach' : 'Job Seeker';
+  const _homeHref = _role === 'admin' ? '/user/admin' : (['recruiter', 'coach'].includes(_role) ? '/user/home' : '/user/dashboard');
+%>
+<div class="app-shell">
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <aside class="app-sidebar" id="appSidebar" aria-label="Workspace navigation">
+    <div class="sidebar-head">
+      <a href="<%= _homeHref %>" class="sidebar-brand">
+        <span class="logo-mark">R</span>
+        <span>Resumify</span>
+      </a>
+      <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close navigation">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <div class="sidebar-role-wrap">
+      <span class="sidebar-role-pill">
+        <i class="bi <%= _role === 'admin' ? 'bi-shield-check' : (['recruiter', 'coach'].includes(_role) ? 'bi-briefcase' : 'bi-person-badge') %>"></i>
+        <%= _roleLabel %>
+      </span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <% if (_role === 'admin') { %>
+        <div class="sidebar-section-label">Governance</div>
+        <a href="/user/admin" class="sidebar-link <%= _path === '/admin' ? 'active' : '' %>">
+          <i class="bi bi-people"></i> User Approvals
+        </a>
+      <% } else if (['recruiter', 'coach'].includes(_role)) { %>
+        <div class="sidebar-section-label">Recruitment</div>
+        <a href="/user/home" class="sidebar-link <%= _path === '/home' ? 'active' : '' %>">
+          <i class="bi bi-house-door"></i> Overview
+        </a>
+        <a href="/user/recruiter" class="sidebar-link <%= _path === '/recruiter' ? 'active' : '' %>">
+          <i class="bi bi-grid-3x3-gap"></i> Candidate Pool
+        </a>
+        <div class="sidebar-section-label">Account</div>
+        <a href="/user/gallery" class="sidebar-link <%= _path === '/gallery' ? 'active' : '' %>">
+          <i class="bi bi-file-earmark-richtext"></i> Templates
+        </a>
+        <a href="/user/profile" class="sidebar-link <%= _path === '/profile' ? 'active' : '' %>">
+          <i class="bi bi-person-gear"></i> Profile
+        </a>
+      <% } else { %>
+        <div class="sidebar-section-label">Workspace</div>
+        <a href="/user/dashboard" class="sidebar-link <%= _path === '/dashboard' ? 'active' : '' %>">
+          <i class="bi bi-grid-1x2"></i> Dashboard
+        </a>
+        <a href="/user/gallery" class="sidebar-link <%= _path === '/gallery' ? 'active' : '' %>">
+          <i class="bi bi-layout-text-window-reverse"></i> Templates
+        </a>
+        <a href="/user/templates" class="sidebar-link <%= _isBuilder ? 'active' : '' %>">
+          <i class="bi bi-file-earmark-text"></i> Resume Builder
+        </a>
+        <div class="sidebar-section-label">Account</div>
+        <a href="/user/profile" class="sidebar-link <%= _path === '/profile' ? 'active' : '' %>">
+          <i class="bi bi-person-gear"></i> Profile
+        </a>
+      <% } %>
+    </nav>
+
+    <div class="sidebar-footer">
+      <% if (_user) { %>
+        <div class="sidebar-user-card">
+          <span class="user-avatar"><%= (_user.firstName || 'U').charAt(0).toUpperCase() %></span>
+          <div class="sidebar-user-meta">
+            <strong><%= _user.firstName %> <%= _user.lastName %></strong>
+            <span><%= _user.email %></span>
+          </div>
+        </div>
+      <% } %>
+      <button type="button" class="sidebar-link" id="sidebarLogoutBtn">
+        <i class="bi bi-box-arrow-right"></i> Log out
+      </button>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Open navigation" aria-expanded="false">
+          <i class="bi bi-list"></i>
+        </button>
+        <span class="topbar-title"><%= typeof pageHeading !== 'undefined' ? pageHeading : 'Workspace' %></span>
+      </div>
+
+      <div class="topbar-right">
+        <% if (typeof ctaHref !== 'undefined' && ctaHref && typeof ctaLabel !== 'undefined' && ctaLabel) { %>
+          <a href="<%= ctaHref %>" class="btn btn-primary btn-sm">
+            <% if (typeof ctaIcon !== 'undefined' && ctaIcon) { %><i class="bi <%= ctaIcon %>"></i><% } %>
+            <%= ctaLabel %>
+          </a>
+        <% } %>
+
+        <button type="button" class="btn-theme-toggle" id="theme-toggle" data-theme-toggle aria-label="Toggle dark mode">
+          <span class="theme-icon"><i class="bi bi-sun-fill"></i></span>
+        </button>
+
+        <% if (_user) { %>
+          <div class="user-menu">
+            <button type="button" class="user-avatar-btn" id="userMenuBtn" aria-label="User menu">
+              <span class="user-avatar"><%= (_user.firstName || 'U').charAt(0).toUpperCase() %></span>
+              <span class="user-name-nav"><%= _user.firstName %></span>
+              <i class="bi bi-chevron-down" style="font-size:0.7rem;"></i>
+            </button>
+            <div class="user-dropdown" id="userDropdown">
+              <div class="dropdown-header">
+                <strong><%= _user.firstName %> <%= _user.lastName %></strong>
+                <span><%= _user.email %></span>
+              </div>
+              <hr class="dropdown-divider">
+              <% if (_role !== 'admin') { %>
+                <a href="/user/profile" class="dropdown-item"><i class="bi bi-person"></i> Profile</a>
+              <% } %>
+              <button type="button" class="dropdown-item logout-btn" id="logoutBtn">
+                <i class="bi bi-box-arrow-right"></i> Log out
+              </button>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </header>
+
+    <div class="app-content">
